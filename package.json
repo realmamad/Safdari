@@ -1,0 +1,14 @@
+{
+  "name": "ghalleh-manager",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "db:create": "npx wrangler d1 create ghalleh-db",
+    "db:init": "npx wrangler d1 execute ghalleh-db --remote --file=./schema.sql",
+    "dev": "npx wrangler pages dev public --d1=DB",
+    "deploy": "npx wrangler pages deploy public --project-name=ghalleh-manager"
+  },
+  "devDependencies": {
+    "wrangler": "^3.90.0"
+  }
+}
