@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صفدری | مدیریت بار و حسابداری نهاده‌های دامی</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="wheat" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">صفدری</h1>
+          <p class="text-xs text-slate-500">مدیریت خرید و فروش ذرت، جو و نهاده‌های دامی</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Connection Status Badge & Sync -->
+        <div id="dbStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span>حالت پیش‌نمایش (ذخیره محلی)</span>
+        </div>
+        <button id="btnSyncNow" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition" title="دریافت آخرین تغییرات از گوگل شیت">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>به‌روزرسانی</span>
+        </button>
+
+        <!-- Quick Actions -->
+        <button id="btnQuickPurchase" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <i data-lucide="truck" class="w-4 h-4"></i>
+          <span>ثبت ورود بار</span>
+        </button>
+        <button id="btnQuickSale" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+          <span>ثبت فروش</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 border-t border-slate-100 overflow-x-auto scrollbar-thin">
+      <nav class="flex items-center gap-1 sm:gap-2 py-1.5 min-w-max" id="mainNav">
+        <button data-tab="dashboard" class="nav-tab active flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>داشبورد و حسابداری</span>
+        </button>
+        <button data-tab="purchases" class="nav-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
+          <span>خرید و ورود بار</span>
+        </button>
+        <button data-tab="sales" class="nav-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="arrow-up-circle" class="w-4 h-4"></i>
+          <span>فروش و فاکتورها</span>
+        </button>
+        <button data-tab="customers" class="nav-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>مشتریان و بدهکاران</span>
+        </button>
+        <button data-tab="inventory" class="nav-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="warehouse" class="w-4 h-4"></i>
+          <span>انبار و هزینه‌های عمومی</span>
+        </button>
+        <button data-tab="settings" class="nav-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>تنظیمات و پشتیبان</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- TAB: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpiGrid"></div>
+
+      <!-- Alerts for Overdue / Upcoming Settlements -->
+      <div id="dueAlertsContainer" class="hidden bg-white rounded-2xl border border-rose-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2 text-rose-700 font-bold text-sm">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            <span>یادآور سررسید تسویه مشتریان</span>
+          </div>
+          <span id="dueAlertsCount" class="text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold"></span>
+        </div>
+        <div id="dueAlertsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-800">فروش و بهای تمام‌شده به تفکیک محصول (تومان)</h2>
+          </div>
+          <div class="relative h-72">
+            <canvas id="productChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-800">سهم هزینه‌های ورود بار (خرید خالص، کرایه، کارگر، باسکول)</h2>
+          </div>
+          <div class="relative h-72">
+            <canvas id="expenseChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity & Inventory Summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">خلاصه سود و زیان و گردش مالی</h2>
+          </div>
+          <div id="accountingSummaryTable" class="space-y-2.5 text-sm"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">موجودی فعلی انبار</h2>
+            <button data-goto="inventory" class="text-xs text-emerald-600 hover:underline font-semibold">مشاهده همه</button>
+          </div>
+          <div id="dashboardStockList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: PURCHASES -->
+    <section id="tab-purchases" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">ثبت خرید و ورود بار جدید</h2>
+            <p class="text-xs text-slate-500">قیمت پایه، کرایه، کارگر، باسکول و سایر هزینه‌های بار را وارد کنید تا قیمت تمام‌شده هر کیلو دقیق محاسبه شود.</p>
+          </div>
+          <button id="btnResetPurchaseForm" class="hidden text-xs px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600">انصراف از ویرایش</button>
+        </div>
+
+        <form id="purchaseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <input type="hidden" id="pEditId" value="" />
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ ورود بار (شمسی)</label>
+            <input type="text" id="pDate" required placeholder="1405/09/18" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">نوع محصول / نهاده</label>
+            <select id="pProduct" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="ذرت">ذرت</option>
+              <option value="جو">جو</option>
+              <option value="گندم">گندم</option>
+              <option value="کنجاله سویا">کنجاله سویا</option>
+              <option value="سبوس گندم">سبوس گندم</option>
+              <option value="سایر">سایر نهاده‌ها</option>
+            </select>
+          </div>
+          <div id="pCustomProductWrap" class="hidden">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">نام محصول دلخواه</label>
+            <input type="text" id="pCustomProduct" placeholder="مثلاً تفاله چغندر" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">فروشنده / مبدا بار</label>
+            <input type="text" id="pSupplier" placeholder="مثلاً شرکت تعاونی / آقای رضایی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">وزن خالص بار (کیلوگرم)</label>
+            <input type="number" id="pWeight" required min="1" step="any" placeholder="مثلاً 10000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">قیمت خرید هر کیلو (تومان)</label>
+            <input type="number" id="pUnitPrice" required min="0" step="any" placeholder="مثلاً 14500" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">کرایه حمل (تومان)</label>
+            <input type="number" id="pFreight" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">پول کارگر / تخلیه (تومان)</label>
+            <input type="number" id="pLabor" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">هزینه باسکول (تومان)</label>
+            <input type="number" id="pScale" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">سایر هزینه‌ها (تومان)</label>
+            <input type="number" id="pOtherCost" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">وضعیت پرداخت به فروشنده</label>
+            <select id="pPaymentStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="paid">نقدی / تسویه شده</option>
+              <option value="credit">نسیه / بدهکاریم</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">توضیحات (مثلاً پلاک ماشین، شرح هزینه سایر، شماره قبض باسکول)</label>
+            <input type="text" id="pNotes" placeholder="توضیحات اختیاری..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+
+          <!-- Live Calculation Preview -->
+          <div class="sm:col-span-2 lg:col-span-4 bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+              <div>مبلغ پایه بار: <strong id="pPreviewBase" class="text-slate-900 tabular-nums">۰ تومان</strong></div>
+              <div>جمع هزینه‌های جانبی: <strong id="pPreviewExtra" class="text-amber-700 tabular-nums">۰ تومان</strong></div>
+              <div>جمع کل تمام‌شده: <strong id="pPreviewTotal" class="text-emerald-700 tabular-nums">۰ تومان</strong></div>
+              <div>قیمت تمام‌شده هر کیلو: <strong id="pPreviewUnitCost" class="text-emerald-800 tabular-nums">۰ تومان</strong></div>
+            </div>
+            <button type="submit" id="pSubmitBtn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+              ذخیره ورود بار
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Purchases Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="text-sm font-bold text-slate-900">لیست بارهای ورودی</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="pSearch" placeholder="جستجو محصول یا فروشنده..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <select id="pFilterProduct" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
+              <option value="all">همه محصولات</option>
+            </select>
+            <button id="btnExportPurchasesCsv" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>خروجی اکسل (CSV)</span>
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-xs sm:text-sm text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                <th class="p-2.5 font-bold">تاریخ</th>
+                <th class="p-2.5 font-bold">محصول</th>
+                <th class="p-2.5 font-bold">فروشنده</th>
+                <th class="p-2.5 font-bold">وزن (کیلو)</th>
+                <th class="p-2.5 font-bold">فی خرید</th>
+                <th class="p-2.5 font-bold">هزینه‌ها (کرایه/کارگر/باسکول)</th>
+                <th class="p-2.5 font-bold">جمع کل</th>
+                <th class="p-2.5 font-bold">تمام‌شده/کیلو</th>
+                <th class="p-2.5 font-bold">پرداخت</th>
+                <th class="p-2.5 font-bold">عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="purchasesTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: SALES -->
+    <section id="tab-sales" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">ثبت فروش و صدور فاکتور</h2>
+            <p class="text-xs text-slate-500">مشخصات خریدار، مقدار و قیمت فروش، هزینه‌های ما (باسکول/کرایه) و وضعیت تسویه (نقدی یا تاریخ تسویه نسیه) را وارد کنید.</p>
+          </div>
+          <button id="btnResetSaleForm" class="hidden text-xs px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600">انصراف از ویرایش</button>
+        </div>
+
+        <form id="saleForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <input type="hidden" id="sEditId" value="" />
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ فروش (شمسی)</label>
+            <input type="text" id="sDate" required placeholder="1405/09/18" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">انتخاب از مشتریان قبلی (اختیاری)</label>
+            <select id="sExistingCustomer" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+              <option value="">-- مشتری جدید وارد کنید --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">نام خریدار</label>
+            <input type="text" id="sCustomerName" required placeholder="مثلاً آقای محمدی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">شماره تلفن خریدار</label>
+            <input type="tel" id="sCustomerPhone" placeholder="0912..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">محل سکونت / آدرس</label>
+            <input type="text" id="sCustomerAddress" placeholder="مثلاً روستای حسین‌آباد / شهر..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">محصول فروخته‌شده <span id="sStockHint" class="text-emerald-600 font-normal"></span></label>
+            <select id="sProduct" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+              <option value="ذرت">ذرت</option>
+              <option value="جو">جو</option>
+              <option value="گندم">گندم</option>
+              <option value="کنجاله سویا">کنجاله سویا</option>
+              <option value="سبوس گندم">سبوس گندم</option>
+              <option value="سایر">سایر نهاده‌ها</option>
+            </select>
+          </div>
+          <div id="sCustomProductWrap" class="hidden">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">نام محصول دلخواه</label>
+            <input type="text" id="sCustomProduct" placeholder="نام محصول" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">وزن فروش (کیلوگرم)</label>
+            <input type="number" id="sWeight" required min="1" step="any" placeholder="مثلاً 500" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">قیمت فروش هر کیلو (تومان)</label>
+            <input type="number" id="sUnitPrice" required min="0" step="any" placeholder="مثلاً 16500" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">هزینه باسکول ما (تومان)</label>
+            <input type="number" id="sScaleCost" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">سایر هزینه‌های ما برای این فروش (کرایه/کارگر)</label>
+            <input type="number" id="sOtherCost" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">نحوه تسویه</label>
+            <select id="sPaymentType" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+              <option value="cash">نقدی (تسویه در محل)</option>
+              <option value="credit">نسیه / وعده‌دار</option>
+            </select>
+          </div>
+          <div id="sCreditFields" class="hidden sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50/70 p-3 rounded-xl border border-amber-200">
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">تعداد روز تا تسویه (مثلاً ۵)</label>
+              <input type="number" id="sDueDays" min="1" placeholder="مثلاً 5" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm outline-none tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">یا تاریخ دقیق سررسید (شمسی)</label>
+              <input type="text" id="sDueDate" placeholder="1405/09/23" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm outline-none tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">بیعانه / پرداخت فعلی (تومان)</label>
+              <input type="number" id="sInitialPaid" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm outline-none tabular-nums" />
+            </div>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">توضیحات فروش</label>
+            <input type="text" id="sNotes" placeholder="مثلاً تحویل درب انبار، کیسه ۵۰ کیلویی..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+
+          <!-- Live Sale Preview -->
+          <div class="sm:col-span-2 lg:col-span-4 bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+              <div>مبلغ فاکتور: <strong id="sPreviewTotal" class="text-slate-900 tabular-nums">۰ تومان</strong></div>
+              <div>هزینه‌های ما: <strong id="sPreviewCosts" class="text-rose-700 tabular-nums">۰ تومان</strong></div>
+              <div>سود تخمینی معامله: <strong id="sPreviewProfit" class="text-emerald-700 tabular-nums">۰ تومان</strong></div>
+              <div>مانده طلب: <strong id="sPreviewBalance" class="text-amber-800 tabular-nums">۰ تومان</strong></div>
+            </div>
+            <button type="submit" id="sSubmitBtn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold shadow-sm transition">
+              ثبت فروش
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Sales Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="text-sm font-bold text-slate-900">لیست فروش‌ها و فاکتورها</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="sSearch" placeholder="جستجو خریدار، تلفن یا محصول..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-500 outline-none" />
+            <select id="sFilterStatus" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
+              <option value="all">همه وضعیت‌ها</option>
+              <option value="paid">تسویه شده</option>
+              <option value="pending">بدهکار / در انتظار</option>
+              <option value="overdue">سررسید گذشته</option>
+            </select>
+            <button id="btnExportSalesCsv" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>خروجی اکسل (CSV)</span>
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-xs sm:text-sm text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                <th class="p-2.5 font-bold">تاریخ</th>
+                <th class="p-2.5 font-bold">خریدار / محل سکونت</th>
+                <th class="p-2.5 font-bold">محصول و وزن</th>
+                <th class="p-2.5 font-bold">فی فروش</th>
+                <th class="p-2.5 font-bold">مبلغ کل</th>
+                <th class="p-2.5 font-bold">هزینه ما</th>
+                <th class="p-2.5 font-bold">پرداخت‌شده / مانده</th>
+                <th class="p-2.5 font-bold">وضعیت / سررسید</th>
+                <th class="p-2.5 font-bold">عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="salesTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: CUSTOMERS -->
+    <section id="tab-customers" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">دفتر حساب مشتریان و بدهکاران</h2>
+            <p class="text-xs text-slate-500">جمع خرید، پرداختی‌ها، مانده بدهی و اطلاعات تماس هر مشتری به‌صورت خودکار محاسبه می‌شود.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="cSearch" placeholder="جستجو نام، تلفن یا شهر..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs outline-none" />
+            <button id="btnExportCustomersCsv" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>خروجی CSV</span>
+            </button>
+          </div>
+        </div>
+        <div id="customersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB: INVENTORY & GENERAL EXPENSES -->
+    <section id="tab-inventory" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-3">موجودی انبار به تفکیک نهاده</h2>
+        <div id="inventoryCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-1">هزینه‌های عمومی کسب‌وکار</h2>
+        <p class="text-xs text-slate-500 mb-4">هزینه‌هایی که مربوط به یک بار خاص نیستند (مثل اجاره انبار، قبض برق، سوخت یا پذیرایی) را اینجا ثبت کنید تا از سود خالص کسر شوند.</p>
+        <form id="generalExpenseForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
+          <input type="text" id="geDate" required placeholder="تاریخ (1405/09/18)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none tabular-nums" />
+          <input type="text" id="geTitle" required placeholder="شرح هزینه (مثلاً اجاره انبار آذر)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+          <input type="number" id="geAmount" required min="1" placeholder="مبلغ (تومان)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none tabular-nums" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold transition">ثبت هزینه عمومی</button>
+        </form>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                <th class="p-2.5 font-bold">تاریخ</th>
+                <th class="p-2.5 font-bold">شرح هزینه</th>
+                <th class="p-2.5 font-bold">مبلغ</th>
+                <th class="p-2.5 font-bold">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="generalExpensesBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: SETTINGS -->
+    <section id="tab-settings" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <h2 class="text-base font-bold text-slate-900">تنظیمات کسب‌وکار و پیامک</h2>
+          <form id="settingsForm" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">نام کسب‌وکار (برای درج در انتهای پیامک‌ها)</label>
+              <input type="text" id="setBusinessName" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">شماره کارت / شبا پیش‌فرض (اختیاری - برای پیامک بدهکاران)</label>
+              <input type="text" id="setCardNumber" placeholder="مثلاً 6037-9971-..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">لینک دیتابیس Google Sheets (آدرس Web App گوگل اسکریپت)</label>
+              <input type="url" id="setGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none" dir="ltr" />
+              <p class="text-[11px] text-slate-400 mt-1">پس از ذخیره لینک، می‌توانید دکمه «کپی لینک اشتراک‌گذاری» را بزنید تا بدون تنظیم مجدد وصل شود.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">ذخیره و اتصال</button>
+              <button type="button" id="btnCopyShareLink" class="px-4 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-semibold">کپی لینک اشتراک‌گذاری</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <h2 class="text-base font-bold text-slate-900">پشتیبان‌گیری و مدیریت داده‌ها</h2>
+          <p class="text-xs text-slate-500">می‌توانید از تمام اطلاعات (خریدها، فروش‌ها، پرداخت‌ها و هزینه‌ها) فایل پشتیبان JSON بگیرید یا فایل قبلی را بازیابی کنید.</p>
+          <div class="flex flex-wrap gap-2.5">
+            <button id="btnExportJson" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>دانلود فایل پشتیبان (JSON)</span>
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>بازیابی از فایل JSON</span>
+              <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+            </label>
+            <button id="btnResetDemoData" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs sm:text-sm font-semibold">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>بارگذاری داده‌های نمونه</span>
+            </button>
+            <button id="btnClearAllData" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <span>پاک کردن همه داده‌ها</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Payment / Settlement Modal -->
+  <div id="paymentModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">ثبت دریافت وجه / تسویه بدهی</h3>
+        <button id="closePaymentModal" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="paymentModalInfo" class="bg-slate-50 rounded-xl p-3 text-xs space-y-1 text-slate-600"></div>
+      <form id="paymentForm" class="space-y-3">
+        <input type="hidden" id="paySaleId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ دریافت (شمسی)</label>
+          <input type="text" id="payDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">مبلغ دریافتی (تومان)</label>
+          <input type="number" id="payAmount" required min="1" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">روش پرداخت</label>
+          <select id="payMethod" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+            <option value="کارت به کارت">کارت به کارت</option>
+            <option value="نقدی">نقدی</option>
+            <option value="چک">چک</option>
+            <option value="حواله بانکی">حواله بانکی</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">یادداشت</label>
+          <input type="text" id="payNote" placeholder="مثلاً تسویه کامل" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelPaymentModal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">انصراف</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">ثبت دریافت</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SMS Generator Modal -->
+  <div id="smsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center">
+            <i data-lucide="message-square-text" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">تولید پیامک آماده برای بدهکار</h3>
+        </div>
+        <button id="closeSmsModal" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="smsModalInfo" class="bg-slate-50 rounded-xl p-3 text-xs space-y-1 text-slate-600"></div>
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-600">انتخاب لحن و نوع پیامک:</label>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-sms-tpl="gentle" class="sms-tpl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition">یادآوری محترمانه</button>
+          <button type="button" data-sms-tpl="overdue" class="sms-tpl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">پیگیری سررسید گذشته</button>
+          <button type="button" data-sms-tpl="total" class="sms-tpl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">اعلام مانده حساب کل</button>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">متن پیامک (قابل ویرایش):</label>
+        <textarea id="smsPreviewText" rows="5" class="w-full p-3 rounded-xl border border-slate-300 text-sm leading-relaxed focus:ring-2 focus:ring-sky-500 outline-none"></textarea>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button type="button" id="btnCopySms" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>کپی متن پیامک</span>
+        </button>
+        <a id="btnSendSmsLink" href="#" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>ارسال مستقیم در گوشی</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">تایید عملیات</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancel" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">انصراف</button>
+        <button id="confirmOk" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">بله، انجام شود</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg transition-all"></div>
+
+  <script>
+    // ==========================================
+    // 1. JALALI (SHAMSI) DATE UTILITIES
+    // ==========================================
+    function div(a, b) { return Math.floor(a / b); }
+
+    function gregorianToJalali(gy, gm, gd) {
+      const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+      const gy2 = (gm > 2) ? (gy + 1) : gy;
+      let days = 355666 + (365 * gy) + div(gy2 + 3, 4) - div(gy2 + 99, 100) + div(gy2 + 399, 400) + gd + g_d_m[gm - 1];
+      let jy = -1595 + (33 * div(days, 12053));
+      days %= 12053;
+      jy += 4 * div(days, 1461);
+      days %= 1461;
+      if (days > 365) {
+        jy += div(days - 1, 365);
+        days = (days - 1) % 365;
+      }
+      const jm = (days < 186) ? 1 + div(days, 31) : 7 + div(days - 186, 30);
+      const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
+      return [jy, jm, jd];
+    }
+
+    function jalaliToGregorian(jy, jm, jd) {
+      jy += 1595;
+      let days = -355668 + (365 * jy) + (div(jy, 33) * 8) + div((jy % 33) + 3, 4) + jd + ((jm < 7) ? (jm - 1) * 31 : ((jm - 7) * 30) + 186);
+      let gy = 400 * div(days, 146097);
+      days %= 146097;
+      if (days > 36524) {
+        gy += 100 * div(--days, 36524);
+        days %= 36524;
+        if (days >= 365) days++;
+      }
+      gy += 4 * div(days, 1461);
+      days %= 1461;
+      if (days > 365) {
+        gy += div(days - 1, 365);
+        days = (days - 1) % 365;
+      }
+      let gd = days + 1;
+      const sal_a = [0, 31, ((gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      let gm;
+      for (gm = 1; gm <= 12 && gd > sal_a[gm]; gm++) gd -= sal_a[gm];
+      return [gy, gm, gd];
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function getTodayJalali() {
+      const now = new Date();
+      const [jy, jm, jd] = gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      return `${jy}/${pad2(jm)}/${pad2(jd)}`;
+    }
+
+    function addDaysToJalali(jStr, addDays) {
+      const parts = normalizeDigits(jStr).split('/').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return '';
+      const [gy, gm, gd] = jalaliToGregorian(parts[0], parts[1], parts[2]);
+      const d = new Date(gy, gm - 1, gd);
+      d.setDate(d.getDate() + Number(addDays));
+      const [jy, jm, jd] = gregorianToJalali(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      return `${jy}/${pad2(jm)}/${pad2(jd)}`;
+    }
+
+    function diffDaysJalali(fromJStr, toJStr) {
+      const p1 = normalizeDigits(fromJStr).split('/').map(Number);
+      const p2 = normalizeDigits(toJStr).split('/').map(Number);
+      if (p1.length !== 3 || p2.length !== 3 || p1.some(isNaN) || p2.some(isNaN)) return null;
+      const g1 = jalaliToGregorian(p1[0], p1[1], p1[2]);
+      const g2 = jalaliToGregorian(p2[0], p2[1], p2[2]);
+      const d1 = new Date(g1[0], g1[1] - 1, g1[2]);
+      const d2 = new Date(g2[0], g2[1] - 1, g2[2]);
+      return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+    }
+
+    function normalizeDigits(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    }
+
+    function formatMoney(num) {
+      const val = Math.round(Number(num) || 0);
+      return val.toLocaleString('fa-IR') + ' تومان';
+    }
+
+    function formatNum(num) {
+      const val = Number(num) || 0;
+      return val.toLocaleString('fa-IR');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    // ==========================================
+    // 2. STATE & STORAGE (CLOUDFLARE D1 + LOCAL FALLBACK)
+    // ==========================================
+    const STORAGE_KEY = 'ghalleh_manager_v1';
+    const isCloudflarePages = (
+      window.location.protocol === 'https:' &&
+      window.location.hostname !== '' &&
+      !window.location.hostname.includes('googleusercontent') &&
+      !window.location.hostname.includes('gstatic')
+    );
+
+    let useRemoteApi = false;
+    let state = {
+      settings: {
+        businessName: 'صفدری',
+        cardNumber: '',
+        gasUrl: ''
+      },
+      activePartner: 'partner1',
+      purchases: [],
+      sales: [],
+      payments: [],
+      generalExpenses: []
+    };
+
+    function getDefaultDemoData() {
+      const today = getTodayJalali();
+      const dMinus4 = addDaysToJalali(today, -4);
+      const dMinus2 = addDaysToJalali(today, -2);
+      const dMinus1 = addDaysToJalali(today, -1);
+      const dPlus4 = addDaysToJalali(today, 4);
+      return {
+        settings: {
+          partner1: 'خودم',
+          partner2: 'همکار',
+          businessName: 'صفدری'
+        },
+        activePartner: 'partner1',
+        purchases: [
+          {
+            id: 'p_1',
+            date: dMinus4,
+            product: 'ذرت',
+            supplier: 'تعاونی دشت مغان',
+            weight: 10000,
+            unitPrice: 14000,
+            freight: 4500000,
+            labor: 1200000,
+            scale: 150000,
+            otherCost: 0,
+            paymentStatus: 'paid',
+            notes: 'بار اول - تریلی ۶۲۴',
+            recordedBy: 'partner1'
+          },
+          {
+            id: 'p_2',
+            date: dMinus2,
+            product: 'جو',
+            supplier: 'انبار مرکزی قزوین',
+            weight: 6000,
+            unitPrice: 12800,
+            freight: 2800000,
+            labor: 800000,
+            scale: 120000,
+            otherCost: 200000,
+            paymentStatus: 'paid',
+            notes: 'کیسه‌گیری و تخلیه کامل',
+            recordedBy: 'partner2'
+          }
+        ],
+        sales: [
+          {
+            id: 's_1',
+            date: dMinus2,
+            customerName: 'آقای حسینی',
+            customerPhone: '09123456789',
+            customerAddress: 'روستای حسن‌آباد',
+            product: 'ذرت',
+            weight: 1500,
+            unitPrice: 16200,
+            scaleCost: 60000,
+            otherCost: 0,
+            paymentType: 'cash',
+            dueDate: dMinus2,
+            notes: 'تحویل درب انبار - نقدی',
+            recordedBy: 'partner1'
+          },
+          {
+            id: 's_2',
+            date: dMinus1,
+            customerName: 'آقای کریمی (دامداری بهار)',
+            customerPhone: '09187654321',
+            customerAddress: 'جاده قدیم، کیلومتر ۸',
+            product: 'جو',
+            weight: 500,
+            unitPrice: 15000,
+            scaleCost: 40000,
+            otherCost: 150000,
+            paymentType: 'credit',
+            dueDate: dPlus4,
+            notes: 'قراره ۵ روزه تسویه کنه',
+            recordedBy: 'partner2'
+          },
+          {
+            id: 's_3',
+            date: dMinus4,
+            customerName: 'آقای مرادی',
+            customerPhone: '09351112233',
+            customerAddress: 'شهرک دامداران',
+            product: 'ذرت',
+            weight: 800,
+            unitPrice: 16000,
+            scaleCost: 50000,
+            otherCost: 0,
+            paymentType: 'credit',
+            dueDate: dMinus1,
+            notes: 'سررسید دیروز بوده - پیگیری شود',
+            recordedBy: 'partner1'
+          }
+        ],
+        payments: [
+          {
+            id: 'pay_1',
+            saleId: 's_1',
+            date: dMinus2,
+            amount: 24300000,
+            method: 'کارت به کارت',
+            note: 'تسویه نقدی در محل',
+            recordedBy: 'partner1'
+          },
+          {
+            id: 'pay_2',
+            saleId: 's_2',
+            date: dMinus1,
+            amount: 2000000,
+            method: 'نقدی',
+            note: 'بیعانه',
+            recordedBy: 'partner2'
+          }
+        ],
+        generalExpenses: [
+          {
+            id: 'ge_1',
+            date: dMinus4,
+            title: 'اجاره و نگهداری انبار (سهم هفته)',
+            amount: 1500000,
+            recordedBy: 'partner1'
+          }
+        ]
+      };
+    }
+
+    function saveToLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore storage errors in restricted iframes */ }
+    }
+
+    function loadFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          return true;
+        }
+      } catch (e) { /* ignore */ }
+      return false;
+    }
+
+    async function apiRequest(path, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function gasSyncLoad(gasUrl) {
+      const res = await fetch(gasUrl, { method: 'GET' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data && Array.isArray(data.purchases)) {
+        state = {
+          ...state,
+          ...data,
+          settings: { ...state.settings, ...(data.settings || {}), gasUrl }
+        };
+        saveToLocal();
+        return true;
+      }
+      return false;
+    }
+
+    async function gasSyncSave(gasUrl) {
+      const payload = {
+        action: 'save_all',
+        state: {
+          settings: state.settings,
+          purchases: state.purchases,
+          sales: state.sales,
+          payments: state.payments,
+          generalExpenses: state.generalExpenses
+        }
+      };
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    }
+
+    async function initApp() {
+      loadFromLocal();
+      const params = new URLSearchParams(window.location.search);
+      const apiParam = params.get('api');
+      if (apiParam && apiParam.startsWith('https://')) {
+        state.settings.gasUrl = apiParam.trim();
+        saveToLocal();
+      }
+
+      const gasUrl = (state.settings.gasUrl || '').trim();
+
+      if (gasUrl && gasUrl.startsWith('https://')) {
+        try {
+          await gasSyncLoad(gasUrl);
+          updateDbBadge('sheets');
+        } catch (err) {
+          if (!state.purchases.length && !state.sales.length) {
+            state = { ...getDefaultDemoData(), settings: state.settings };
+          }
+          updateDbBadge('sheets_err');
+        }
+      } else if (isCloudflarePages) {
+        try {
+          const data = await apiRequest('/api/state', 'GET');
+          useRemoteApi = true;
+          state = { ...state, ...data };
+          updateDbBadge('d1');
+        } catch (err) {
+          useRemoteApi = false;
+          if (!state.purchases.length && !state.sales.length) {
+            state = getDefaultDemoData();
+            saveToLocal();
+          }
+          updateDbBadge('local');
+        }
+      } else {
+        if (!state.purchases.length && !state.sales.length) {
+          state = getDefaultDemoData();
+          saveToLocal();
+        }
+        updateDbBadge('local');
+      }
+
+      const today = getTodayJalali();
+      document.getElementById('pDate').value = today;
+      document.getElementById('sDate').value = today;
+      document.getElementById('geDate').value = today;
+      document.getElementById('payDate').value = today;
+
+      syncPartnerSelects();
+      renderAll();
+    }
+
+    function updateDbBadge(mode) {
+      const badge = document.getElementById('dbStatusBadge');
+      const syncBtn = document.getElementById('btnSyncNow');
+      if (mode === 'sheets') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>متصل به Google Sheets</span>';
+        syncBtn.classList.remove('hidden');
+      } else if (mode === 'sheets_err') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>خطا در اتصال به Google Sheets</span>';
+        syncBtn.classList.remove('hidden');
+      } else if (mode === 'd1') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>متصل به دیتابیس ابری</span>';
+        syncBtn.classList.add('hidden');
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>حالت پیش‌نمایش (ذخیره محلی)</span>';
+        syncBtn.classList.add('hidden');
+      }
+    }
+
+    async function persistMutation(endpoint, method, payload) {
+      saveToLocal();
+      const gasUrl = (state.settings.gasUrl || '').trim();
+      if (gasUrl && gasUrl.startsWith('https://')) {
+        try {
+          await gasSyncSave(gasUrl);
+          updateDbBadge('sheets');
+        } catch (err) {
+          updateDbBadge('sheets_err');
+          showToast('خطا در ذخیره روی Google Sheets: ' + err.message, true);
+        }
+        return;
+      }
+      if (useRemoteApi) {
+        try {
+          await apiRequest(endpoint, method, payload);
+        } catch (err) {
+          showToast('خطا در همگام‌سازی با سرور: ' + err.message, true);
+        }
+      }
+    }
+
+    // ==========================================
+    // 3. ACCOUNTING & INVENTORY CALCULATIONS
+    // ==========================================
+    function getPurchaseTotals(p) {
+      const base = (Number(p.weight) || 0) * (Number(p.unitPrice) || 0);
+      const extra = (Number(p.freight) || 0) + (Number(p.labor) || 0) + (Number(p.scale) || 0) + (Number(p.otherCost) || 0);
+      const total = base + extra;
+      const unitCost = p.weight > 0 ? total / p.weight : 0;
+      return { base, extra, total, unitCost };
+    }
+
+    function getSalePaidAmount(saleId) {
+      return state.payments
+        .filter(pay => pay.saleId === saleId)
+        .reduce((sum, pay) => sum + (Number(pay.amount) || 0), 0);
+    }
+
+    function getSaleTotals(s) {
+      const gross = (Number(s.weight) || 0) * (Number(s.unitPrice) || 0);
+      const costs = (Number(s.scaleCost) || 0) + (Number(s.otherCost) || 0);
+      const paid = getSalePaidAmount(s.id);
+      const balance = Math.max(0, gross - paid);
+      return { gross, costs, paid, balance };
+    }
+
+    function getSaleStatusInfo(s) {
+      const { balance } = getSaleTotals(s);
+      if (balance <= 0) {
+        return { key: 'paid', label: 'تسویه شده', badgeClass: 'bg-emerald-100 text-emerald-700' };
+      }
+      const today = getTodayJalali();
+      const diff = s.dueDate ? diffDaysJalali(today, s.dueDate) : null;
+      if (diff !== null && diff < 0) {
+        return { key: 'overdue', label: `معوق (${Math.abs(diff)} روز تاخیر)`, badgeClass: 'bg-rose-100 text-rose-700' };
+      }
+      if (diff === 0) {
+        return { key: 'pending', label: 'سررسید امروز', badgeClass: 'bg-amber-100 text-amber-800' };
+      }
+      return {
+        key: 'pending',
+        label: diff !== null ? `${diff} روز تا سررسید` : 'نسیه',
+        badgeClass: 'bg-sky-100 text-sky-700'
+      };
+    }
+
+    function computeAnalytics() {
+      const products = {};
+      const ensureProd = (name) => {
+        if (!products[name]) {
+          products[name] = {
+            name,
+            boughtWeight: 0,
+            boughtTotalCost: 0,
+            soldWeight: 0,
+            soldGross: 0,
+            saleCosts: 0
+          };
+        }
+        return products[name];
+      };
+
+      let totalPurchasesCost = 0;
+      let totalPurchasesBase = 0;
+      let totalFreight = 0;
+      let totalLabor = 0;
+      let totalScalePurchase = 0;
+      let totalOtherPurchase = 0;
+      let supplierDebt = 0;
+
+      state.purchases.forEach(p => {
+        const pr = ensureProd(p.product);
+        const t = getPurchaseTotals(p);
+        pr.boughtWeight += Number(p.weight) || 0;
+        pr.boughtTotalCost += t.total;
+        totalPurchasesCost += t.total;
+        totalPurchasesBase += t.base;
+        totalFreight += Number(p.freight) || 0;
+        totalLabor += Number(p.labor) || 0;
+        totalScalePurchase += Number(p.scale) || 0;
+        totalOtherPurchase += Number(p.otherCost) || 0;
+        if (p.paymentStatus === 'credit') supplierDebt += t.total;
+      });
+
+      let totalSalesGross = 0;
+      let totalSalesCosts = 0;
+      let totalReceivables = 0;
+      let totalReceivedCash = 0;
+      let totalCOGS = 0;
+
+      state.sales.forEach(s => {
+        const pr = ensureProd(s.product);
+        const t = getSaleTotals(s);
+        pr.soldWeight += Number(s.weight) || 0;
+        pr.soldGross += t.gross;
+        pr.saleCosts += t.costs;
+        totalSalesGross += t.gross;
+        totalSalesCosts += t.costs;
+        totalReceivables += t.balance;
+        totalReceivedCash += t.paid;
+      });
+
+      Object.values(products).forEach(pr => {
+        pr.avgCostPerKg = pr.boughtWeight > 0 ? pr.boughtTotalCost / pr.boughtWeight : 0;
+        pr.stockWeight = pr.boughtWeight - pr.soldWeight;
+        pr.cogs = pr.soldWeight * pr.avgCostPerKg;
+        pr.profit = pr.soldGross - pr.cogs - pr.saleCosts;
+        totalCOGS += pr.cogs;
+      });
+
+      const totalGeneralExpenses = state.generalExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const netProfit = totalSalesGross - totalCOGS - totalSalesCosts - totalGeneralExpenses;
+      const totalStockWeight = Object.values(products).reduce((sum, p) => sum + Math.max(0, p.stockWeight), 0);
+
+      return {
+        products,
+        totalPurchasesCost,
+        totalPurchasesBase,
+        totalFreight,
+        totalLabor,
+        totalScalePurchase,
+        totalOtherPurchase,
+        supplierDebt,
+        totalSalesGross,
+        totalSalesCosts,
+        totalReceivables,
+        totalReceivedCash,
+        totalCOGS,
+        totalGeneralExpenses,
+        netProfit,
+        totalStockWeight
+      };
+    }
+
+    // ==========================================
+    // 4. RENDERING
+    // ==========================================
+    let productChartInst = null;
+    let expenseChartInst = null;
+
+    function renderAll() {
+      const analytics = computeAnalytics();
+      renderDashboard(analytics);
+      renderPurchasesTable();
+      renderSalesTable(analytics);
+      renderCustomersGrid();
+      renderInventoryAndExpenses(analytics);
+      populateProductFilter(analytics);
+      populateCustomerDropdown();
+      updatePurchasePreview();
+      updateSalePreview();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderDashboard(a) {
+      const overdueCount = state.sales.filter(s => getSaleStatusInfo(s).key === 'overdue').length;
+
+      const kpis = [
+        {
+          title: 'سود خالص (کالای فروخته‌شده)',
+          value: formatMoney(a.netProfit),
+          sub: `درآمد کل فروش: ${formatMoney(a.totalSalesGross)}`,
+          icon: 'trending-up',
+          color: a.netProfit >= 0 ? 'emerald' : 'rose'
+        },
+        {
+          title: 'موجودی کل انبار',
+          value: `${formatNum(Math.round(a.totalStockWeight))} کیلو`,
+          sub: `${Object.keys(a.products).length} نوع نهاده ثبت‌شده`,
+          icon: 'package',
+          color: 'sky'
+        },
+        {
+          title: 'طلب از مشتریان (نسیه)',
+          value: formatMoney(a.totalReceivables),
+          sub: overdueCount > 0 ? `${formatNum(overdueCount)} فاکتور سررسید گذشته` : 'همه سررسیدها به‌روز هستند',
+          icon: 'wallet',
+          color: overdueCount > 0 ? 'rose' : 'amber'
+        },
+        {
+          title: 'جمع کل خرید و هزینه‌های بار',
+          value: formatMoney(a.totalPurchasesCost),
+          sub: `بدهی ما به تامین‌کننده: ${formatMoney(a.supplierDebt)}`,
+          icon: 'truck',
+          color: 'slate'
+        }
+      ];
+
+      const colorMap = {
+        emerald: 'bg-emerald-50 text-emerald-600',
+        rose: 'bg-rose-50 text-rose-600',
+        sky: 'bg-sky-50 text-sky-600',
+        amber: 'bg-amber-50 text-amber-600',
+        slate: 'bg-slate-100 text-slate-700'
+      };
+
+      document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-medium text-slate-500">${k.title}</p>
+            <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1 tabular-nums">${k.value}</p>
+            <p class="text-[11px] text-slate-500 mt-1">${k.sub}</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl ${colorMap[k.color]} flex items-center justify-center shrink-0">
+            <i data-lucide="${k.icon}" class="w-5 h-5"></i>
+          </div>
+        </div>
+      `).join('');
+
+      // Due alerts
+      const today = getTodayJalali();
+      const dueSales = state.sales
+        .map(s => ({ s, info: getSaleStatusInfo(s), tot: getSaleTotals(s), diff: s.dueDate ? diffDaysJalali(today, s.dueDate) : 999 }))
+        .filter(x => x.tot.balance > 0 && x.diff <= 3)
+        .sort((x, y) => x.diff - y.diff);
+
+      const alertsWrap = document.getElementById('dueAlertsContainer');
+      if (dueSales.length > 0) {
+        alertsWrap.classList.remove('hidden');
+        document.getElementById('dueAlertsCount').textContent = `${formatNum(dueSales.length)} مورد`;
+        document.getElementById('dueAlertsList').innerHTML = dueSales.map(({ s, info, tot }) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-rose-50/70 border border-rose-100 text-xs">
+            <div>
+              <span class="font-bold text-slate-800">${escapeHtml(s.customerName)}</span>
+              <span class="text-slate-500 mr-1">(${escapeHtml(s.customerPhone || 'بدون شماره')})</span>
+              <div class="text-rose-700 font-semibold mt-0.5">مانده: ${formatMoney(tot.balance)} — ${info.label}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openSmsModalForSale('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold">پیامک</button>
+              <button onclick="openPaymentModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">ثبت تسویه</button>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        alertsWrap.classList.add('hidden');
+      }
+
+      // Accounting summary rows
+      const summaryRows = [
+        { label: 'جمع فروش کل (ناخالص)', val: formatMoney(a.totalSalesGross), cls: 'text-slate-900 font-bold' },
+        { label: 'دریافتی نقدی و واریزی تا امروز', val: formatMoney(a.totalReceivedCash), cls: 'text-emerald-700 font-bold' },
+        { label: 'بهای تمام‌شده کالاهای فروخته‌شده', val: formatMoney(a.totalCOGS), cls: 'text-slate-700' },
+        { label: 'هزینه‌های فروش (باسکول و کرایه فروش)', val: formatMoney(a.totalSalesCosts), cls: 'text-rose-600' },
+        { label: 'هزینه‌های عمومی (انبار و متفرقه)', val: formatMoney(a.totalGeneralExpenses), cls: 'text-rose-600' },
+        { label: 'سود خالص نهایی تا این لحظه', val: formatMoney(a.netProfit), cls: a.netProfit >= 0 ? 'text-emerald-700 font-extrabold text-base' : 'text-rose-700 font-extrabold text-base' }
+      ];
+      document.getElementById('accountingSummaryTable').innerHTML = summaryRows.map(r => `
+        <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+          <span class="text-slate-600">${r.label}</span>
+          <span class="tabular-nums ${r.cls}">${r.val}</span>
+        </div>
+      `).join('');
+
+      // Dashboard stock list
+      const prodArr = Object.values(a.products);
+      document.getElementById('dashboardStockList').innerHTML = prodArr.length === 0
+        ? '<p class="text-xs text-slate-400">هنوز باری ثبت نشده است.</p>'
+        : prodArr.map(pr => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div>
+              <div class="text-xs font-bold text-slate-800">${escapeHtml(pr.name)}</div>
+              <div class="text-[11px] text-slate-500">میانگین تمام‌شده: ${formatMoney(pr.avgCostPerKg)}/کیلو</div>
+            </div>
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg ${pr.stockWeight > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'} tabular-nums">
+              ${formatNum(Math.round(pr.stockWeight))} کیلو
+            </span>
+          </div>
+        `).join('');
+
+      renderCharts(a);
+    }
+
+    function renderCharts(a) {
+      const prodNames = Object.keys(a.products);
+      const salesData = prodNames.map(n => Math.round(a.products[n].soldGross));
+      const cogsData = prodNames.map(n => Math.round(a.products[n].cogs));
+
+      const ctx1 = document.getElementById('productChart').getContext('2d');
+      if (productChartInst) productChartInst.destroy();
+      productChartInst = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: prodNames.length ? prodNames : ['بدون داده'],
+          datasets: [
+            { label: 'فروش کل', data: prodNames.length ? salesData : [0], backgroundColor: '#f59e0b', borderRadius: 6 },
+            { label: 'بهای تمام‌شده', data: prodNames.length ? cogsData : [0], backgroundColor: '#10b981', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Vazirmatn' } } } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+      const ctx2 = document.getElementById('expenseChart').getContext('2d');
+      if (expenseChartInst) expenseChartInst.destroy();
+      const expValues = [a.totalPurchasesBase, a.totalFreight, a.totalLabor, a.totalScalePurchase + a.totalOtherPurchase];
+      expenseChartInst = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['خرید خالص بار', 'کرایه حمل', 'کارگر و تخلیه', 'باسکول و سایر'],
+          datasets: [{
+            data: expValues.some(v => v > 0) ? expValues : [1, 0, 0, 0],
+            backgroundColor: ['#059669', '#f59e0b', '#0ea5e9', '#64748b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Vazirmatn' } } } }
+        }
+      });
+    }
+
+    function renderPurchasesTable() {
+      const q = normalizeDigits(document.getElementById('pSearch').value.trim().toLowerCase());
+      const fProd = document.getElementById('pFilterProduct').value;
+
+      const filtered = state.purchases.filter(p => {
+        if (fProd !== 'all' && p.product !== fProd) return false;
+        if (q && !(`${p.product} ${p.supplier} ${p.notes}`.toLowerCase().includes(q))) return false;
+        return true;
+      }).slice().reverse();
+
+      const tbody = document.getElementById('purchasesTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-slate-400">هیچ باری مطابق فیلتر یافت نشد.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const t = getPurchaseTotals(p);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 tabular-nums whitespace-nowrap">${escapeHtml(p.date)}</td>
+            <td class="p-2.5 font-bold text-slate-800">${escapeHtml(p.product)}</td>
+            <td class="p-2.5">${escapeHtml(p.supplier || '-')}</td>
+            <td class="p-2.5 tabular-nums font-semibold">${formatNum(p.weight)}</td>
+            <td class="p-2.5 tabular-nums">${formatNum(p.unitPrice)}</td>
+            <td class="p-2.5 text-[11px] text-slate-600 tabular-nums">
+              کرایه: ${formatNum(p.freight)}<br>
+              کارگر: ${formatNum(p.labor)} | باسکول: ${formatNum(p.scale)}
+            </td>
+            <td class="p-2.5 tabular-nums font-bold text-slate-900">${formatMoney(t.total)}</td>
+            <td class="p-2.5 tabular-nums font-bold text-emerald-700">${formatMoney(t.unitCost)}</td>
+            <td class="p-2.5">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${p.paymentStatus === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                ${p.paymentStatus === 'paid' ? 'نقدی' : 'نسیه (بدهکاریم)'}
+              </span>
+            </td>
+            <td class="p-2.5 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                <button onclick="editPurchase('${p.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="ویرایش">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deletePurchase('${p.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600" title="حذف">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSalesTable(analytics) {
+      const q = normalizeDigits(document.getElementById('sSearch').value.trim().toLowerCase());
+      const fStatus = document.getElementById('sFilterStatus').value;
+
+      const filtered = state.sales.filter(s => {
+        const info = getSaleStatusInfo(s);
+        if (fStatus !== 'all' && info.key !== fStatus) return false;
+        if (q && !(`${s.customerName} ${s.customerPhone} ${s.customerAddress} ${s.product}`.toLowerCase().includes(q))) return false;
+        return true;
+      }).slice().reverse();
+
+      const tbody = document.getElementById('salesTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-slate-400">هیچ فروشی مطابق فیلتر یافت نشد.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const tot = getSaleTotals(s);
+        const info = getSaleStatusInfo(s);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-2.5 tabular-nums whitespace-nowrap">${escapeHtml(s.date)}</td>
+            <td class="p-2.5">
+              <div class="font-bold text-slate-800">${escapeHtml(s.customerName)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(s.customerPhone || '')} ${s.customerAddress ? '— ' + escapeHtml(s.customerAddress) : ''}</div>
+            </td>
+            <td class="p-2.5">
+              <span class="font-bold">${escapeHtml(s.product)}</span>
+              <span class="text-slate-600 tabular-nums"> (${formatNum(s.weight)} کیلو)</span>
+            </td>
+            <td class="p-2.5 tabular-nums">${formatNum(s.unitPrice)}</td>
+            <td class="p-2.5 tabular-nums font-bold text-slate-900">${formatMoney(tot.gross)}</td>
+            <td class="p-2.5 tabular-nums text-rose-600 text-xs">${formatMoney(tot.costs)}</td>
+            <td class="p-2.5 tabular-nums text-xs">
+              <div class="text-emerald-700 font-semibold">دریافتی: ${formatMoney(tot.paid)}</div>
+              ${tot.balance > 0 ? `<div class="text-rose-600 font-bold">مانده: ${formatMoney(tot.balance)}</div>` : ''}
+            </td>
+            <td class="p-2.5">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${info.badgeClass}">${info.label}</span>
+              ${tot.balance > 0 && s.dueDate ? `<div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">سررسید: ${escapeHtml(s.dueDate)}</div>` : ''}
+            </td>
+            <td class="p-2.5 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                ${tot.balance > 0 ? `<button onclick="openSmsModalForSale('${s.id}')" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold" title="پیامک یادآوری">پیامک</button><button onclick="openPaymentModal('${s.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">تسویه</button>` : ''}
+                <button onclick="editSale('${s.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="ویرایش">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteSale('${s.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600" title="حذف">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function getCustomersAggregated() {
+      const map = {};
+      state.sales.forEach(s => {
+        const key = `${s.customerName.trim()}|${(s.customerPhone || '').trim()}`;
+        if (!map[key]) {
+          map[key] = {
+            name: s.customerName.trim(),
+            phone: (s.customerPhone || '').trim(),
+            address: (s.customerAddress || '').trim(),
+            ordersCount: 0,
+            totalGross: 0,
+            totalPaid: 0,
+            totalBalance: 0,
+            openSaleIds: []
+          };
+        }
+        const tot = getSaleTotals(s);
+        map[key].ordersCount += 1;
+        map[key].totalGross += tot.gross;
+        map[key].totalPaid += tot.paid;
+        map[key].totalBalance += tot.balance;
+        if (!map[key].address && s.customerAddress) map[key].address = s.customerAddress;
+        if (tot.balance > 0) map[key].openSaleIds.push(s.id);
+      });
+      return Object.values(map).sort((a, b) => b.totalBalance - a.totalBalance);
+    }
+
+    function renderCustomersGrid() {
+      const q = normalizeDigits(document.getElementById('cSearch').value.trim().toLowerCase());
+      const customers = getCustomersAggregated().filter(c =>
+        !q || `${c.name} ${c.phone} ${c.address}`.toLowerCase().includes(q)
+      );
+
+      const grid = document.getElementById('customersGrid');
+      if (customers.length === 0) {
+        grid.innerHTML = '<p class="text-sm text-slate-400 col-span-full text-center py-6">مشتری یافت نشد.</p>';
+        return;
+      }
+
+      grid.innerHTML = customers.map(c => `
+        <div class="rounded-2xl border ${c.totalBalance > 0 ? 'border-amber-200 bg-amber-50/30' : 'border-slate-200 bg-white'} p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">${escapeHtml(c.name)}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(c.address || 'آدرس ثبت نشده')}</p>
+            </div>
+            ${c.phone ? `<a href="tel:${escapeHtml(c.phone)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 tabular-nums"><i data-lucide="phone" class="w-3 h-3"></i>${escapeHtml(c.phone)}</a>` : ''}
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center bg-white rounded-xl p-2 border border-slate-100 text-xs">
+            <div>
+              <div class="text-slate-400 text-[10px]">کل خرید</div>
+              <div class="font-bold text-slate-800 tabular-nums mt-0.5">${formatNum(Math.round(c.totalGross))}</div>
+            </div>
+            <div>
+              <div class="text-slate-400 text-[10px]">پرداخت‌شده</div>
+              <div class="font-bold text-emerald-700 tabular-nums mt-0.5">${formatNum(Math.round(c.totalPaid))}</div>
+            </div>
+            <div>
+              <div class="text-slate-400 text-[10px]">مانده بدهی</div>
+              <div class="font-bold ${c.totalBalance > 0 ? 'text-rose-600' : 'text-emerald-600'} tabular-nums mt-0.5">${formatNum(Math.round(c.totalBalance))}</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs pt-1">
+            <span class="text-slate-500">${formatNum(c.ordersCount)} فاکتور خرید</span>
+            ${c.openSaleIds.length > 0
+              ? `<div class="flex items-center gap-1.5"><button onclick="openSmsModalForCustomer('${escapeHtml(c.name)}', '${escapeHtml(c.phone)}', ${Math.round(c.totalBalance)})" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold">پیامک بدهی</button><button onclick="openPaymentModal('${c.openSaleIds[0]}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">ثبت تسویه</button></div>`
+              : `<span class="text-emerald-600 font-semibold">حساب صاف است</span>`
+            }
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderInventoryAndExpenses(a) {
+      const prodArr = Object.values(a.products);
+      document.getElementById('inventoryCardsGrid').innerHTML = prodArr.length === 0
+        ? '<p class="text-sm text-slate-400 col-span-full">هنوز کالایی وارد نشده است.</p>'
+        : prodArr.map(pr => `
+          <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/50 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(pr.name)}</h3>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full ${pr.stockWeight > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'} tabular-nums">
+                موجودی: ${formatNum(Math.round(pr.stockWeight))} کیلو
+              </span>
+            </div>
+            <div class="text-xs text-slate-600 space-y-1 pt-1">
+              <div class="flex justify-between"><span>کل ورودی:</span><span class="tabular-nums font-semibold">${formatNum(pr.boughtWeight)} کیلو</span></div>
+              <div class="flex justify-between"><span>کل خروجی (فروش):</span><span class="tabular-nums font-semibold">${formatNum(pr.soldWeight)} کیلو</span></div>
+              <div class="flex justify-between"><span>میانگین قیمت تمام‌شده:</span><span class="tabular-nums font-semibold text-emerald-700">${formatMoney(pr.avgCostPerKg)} / کیلو</span></div>
+              <div class="flex justify-between"><span>سود حاصل از این محصول:</span><span class="tabular-nums font-bold ${pr.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${formatMoney(pr.profit)}</span></div>
+            </div>
+          </div>
+        `).join('');
+
+      const tbody = document.getElementById('generalExpensesBody');
+      const list = state.generalExpenses.slice().reverse();
+      tbody.innerHTML = list.length === 0
+        ? '<tr><td colspan="4" class="p-4 text-center text-slate-400">هزینه عمومی ثبت نشده است.</td></tr>'
+        : list.map(e => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 tabular-nums">${escapeHtml(e.date)}</td>
+            <td class="p-2.5 font-semibold text-slate-800">${escapeHtml(e.title)}</td>
+            <td class="p-2.5 tabular-nums font-bold text-rose-600">${formatMoney(e.amount)}</td>
+            <td class="p-2.5">
+              <button onclick="deleteGeneralExpense('${e.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+    }
+
+    function populateProductFilter(a) {
+      const sel = document.getElementById('pFilterProduct');
+      const curr = sel.value;
+      const names = Object.keys(a.products);
+      sel.innerHTML = '<option value="all">همه محصولات</option>' +
+        names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (names.includes(curr)) sel.value = curr;
+    }
+
+    function populateCustomerDropdown() {
+      const sel = document.getElementById('sExistingCustomer');
+      const customers = getCustomersAggregated();
+      sel.innerHTML = '<option value="">-- مشتری جدید وارد کنید --</option>' +
+        customers.map((c, idx) => `<option value="${idx}">${escapeHtml(c.name)} (${escapeHtml(c.phone || 'بدون شماره')})</option>`).join('');
+    }
+
+    function syncPartnerSelects() {
+      document.getElementById('setBusinessName').value = state.settings.businessName || 'صفدری';
+      document.getElementById('setCardNumber').value = state.settings.cardNumber || '';
+      document.getElementById('setGasUrl').value = state.settings.gasUrl || '';
+    }
+
+    // ==========================================
+    // 5. FORM HANDLERS & INTERACTIONS
+    // ==========================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? 'nav-tab active flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 transition'
+          : 'nav-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+      });
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('[data-goto]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+    });
+    document.getElementById('btnQuickPurchase').addEventListener('click', () => switchTab('purchases'));
+    document.getElementById('btnQuickSale').addEventListener('click', () => switchTab('sales'));
+
+    // Purchase live preview
+    function updatePurchasePreview() {
+      const w = Number(document.getElementById('pWeight').value) || 0;
+      const u = Number(document.getElementById('pUnitPrice').value) || 0;
+      const f = Number(document.getElementById('pFreight').value) || 0;
+      const l = Number(document.getElementById('pLabor').value) || 0;
+      const s = Number(document.getElementById('pScale').value) || 0;
+      const o = Number(document.getElementById('pOtherCost').value) || 0;
+      const base = w * u;
+      const extra = f + l + s + o;
+      const total = base + extra;
+      const unitCost = w > 0 ? total / w : 0;
+      document.getElementById('pPreviewBase').textContent = formatMoney(base);
+      document.getElementById('pPreviewExtra').textContent = formatMoney(extra);
+      document.getElementById('pPreviewTotal').textContent = formatMoney(total);
+      document.getElementById('pPreviewUnitCost').textContent = formatMoney(unitCost);
+    }
+    ['pWeight', 'pUnitPrice', 'pFreight', 'pLabor', 'pScale', 'pOtherCost'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updatePurchasePreview);
+    });
+    document.getElementById('pProduct').addEventListener('change', (e) => {
+      document.getElementById('pCustomProductWrap').classList.toggle('hidden', e.target.value !== 'سایر');
+    });
+
+    document.getElementById('purchaseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('pEditId').value;
+      const prodSel = document.getElementById('pProduct').value;
+      const product = prodSel === 'سایر' ? (document.getElementById('pCustomProduct').value.trim() || 'سایر') : prodSel;
+
+      const record = {
+        id: editId || 'p_' + Date.now(),
+        date: normalizeDigits(document.getElementById('pDate').value.trim()) || getTodayJalali(),
+        product,
+        supplier: document.getElementById('pSupplier').value.trim(),
+        weight: Number(document.getElementById('pWeight').value) || 0,
+        unitPrice: Number(document.getElementById('pUnitPrice').value) || 0,
+        freight: Number(document.getElementById('pFreight').value) || 0,
+        labor: Number(document.getElementById('pLabor').value) || 0,
+        scale: Number(document.getElementById('pScale').value) || 0,
+        otherCost: Number(document.getElementById('pOtherCost').value) || 0,
+        paymentStatus: document.getElementById('pPaymentStatus').value,
+        notes: document.getElementById('pNotes').value.trim(),
+        recordedBy: state.activePartner
+      };
+
+      if (editId) {
+        const idx = state.purchases.findIndex(x => x.id === editId);
+        if (idx !== -1) state.purchases[idx] = record;
+        await persistMutation(`/api/purchases/${editId}`, 'PUT', record);
+        showToast('اطلاعات بار با موفقیت ویرایش شد.');
+      } else {
+        state.purchases.push(record);
+        await persistMutation('/api/purchases', 'POST', record);
+        showToast('ورود بار جدید ثبت شد.');
+      }
+      resetPurchaseForm();
+      renderAll();
+    });
+
+    function resetPurchaseForm() {
+      document.getElementById('purchaseForm').reset();
+      document.getElementById('pEditId').value = '';
+      document.getElementById('pDate').value = getTodayJalali();
+      document.getElementById('pCustomProductWrap').classList.add('hidden');
+      document.getElementById('btnResetPurchaseForm').classList.add('hidden');
+      document.getElementById('pSubmitBtn').textContent = 'ذخیره ورود بار';
+      updatePurchasePreview();
+    }
+    document.getElementById('btnResetPurchaseForm').addEventListener('click', resetPurchaseForm);
+
+    window.editPurchase = (id) => {
+      const p = state.purchases.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('pEditId').value = p.id;
+      document.getElementById('pDate').value = p.date;
+      const standardProds = ['ذرت', 'جو', 'گندم', 'کنجاله سویا', 'سبوس گندم'];
+      if (standardProds.includes(p.product)) {
+        document.getElementById('pProduct').value = p.product;
+        document.getElementById('pCustomProductWrap').classList.add('hidden');
+      } else {
+        document.getElementById('pProduct').value = 'سایر';
+        document.getElementById('pCustomProductWrap').classList.remove('hidden');
+        document.getElementById('pCustomProduct').value = p.product;
+      }
+      document.getElementById('pSupplier').value = p.supplier || '';
+      document.getElementById('pWeight').value = p.weight;
+      document.getElementById('pUnitPrice').value = p.unitPrice;
+      document.getElementById('pFreight').value = p.freight;
+      document.getElementById('pLabor').value = p.labor;
+      document.getElementById('pScale').value = p.scale;
+      document.getElementById('pOtherCost').value = p.otherCost;
+      document.getElementById('pPaymentStatus').value = p.paymentStatus;
+      document.getElementById('pNotes').value = p.notes || '';
+      document.getElementById('btnResetPurchaseForm').classList.remove('hidden');
+      document.getElementById('pSubmitBtn').textContent = 'به‌روزرسانی بار';
+      updatePurchasePreview();
+      switchTab('purchases');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deletePurchase = (id) => {
+      openConfirm('حذف بار ورودی', 'آیا از حذف این رکورد ورود بار مطمئن هستید؟', async () => {
+        state.purchases = state.purchases.filter(x => x.id !== id);
+        await persistMutation(`/api/purchases/${id}`, 'DELETE', null);
+        renderAll();
+        showToast('بار ورودی حذف شد.');
+      });
+    };
+
+    // Sale form logic
+    document.getElementById('sExistingCustomer').addEventListener('change', (e) => {
+      const idx = e.target.value;
+      if (idx === '') return;
+      const customers = getCustomersAggregated();
+      const c = customers[Number(idx)];
+      if (c) {
+        document.getElementById('sCustomerName').value = c.name;
+        document.getElementById('sCustomerPhone').value = c.phone;
+        document.getElementById('sCustomerAddress').value = c.address;
+      }
+    });
+
+    document.getElementById('sPaymentType').addEventListener('change', (e) => {
+      document.getElementById('sCreditFields').classList.toggle('hidden', e.target.value !== 'credit');
+      updateSalePreview();
+    });
+
+    document.getElementById('sDueDays').addEventListener('input', (e) => {
+      const days = Number(e.target.value);
+      const sDate = document.getElementById('sDate').value.trim() || getTodayJalali();
+      if (days > 0) {
+        document.getElementById('sDueDate').value = addDaysToJalali(sDate, days);
+      }
+    });
+
+    document.getElementById('sProduct').addEventListener('change', (e) => {
+      document.getElementById('sCustomProductWrap').classList.toggle('hidden', e.target.value !== 'سایر');
+      updateSalePreview();
+    });
+
+    function updateSalePreview() {
+      const prodSel = document.getElementById('sProduct').value;
+      const product = prodSel === 'سایر' ? (document.getElementById('sCustomProduct').value.trim() || 'سایر') : prodSel;
+      const analytics = computeAnalytics();
+      const pr = analytics.products[product];
+      const stockHint = document.getElementById('sStockHint');
+      if (pr) {
+        stockHint.textContent = `(موجودی: ${formatNum(Math.round(pr.stockWeight))} کیلو)`;
+      } else {
+        stockHint.textContent = '(موجودی: ۰ کیلو)';
+      }
+
+      const w = Number(document.getElementById('sWeight').value) || 0;
+      const u = Number(document.getElementById('sUnitPrice').value) || 0;
+      const sc = Number(document.getElementById('sScaleCost').value) || 0;
+      const oc = Number(document.getElementById('sOtherCost').value) || 0;
+      const pType = document.getElementById('sPaymentType').value;
+      const initPaid = pType === 'cash' ? (w * u) : (Number(document.getElementById('sInitialPaid').value) || 0);
+
+      const total = w * u;
+      const costs = sc + oc;
+      const avgCost = pr ? pr.avgCostPerKg : 0;
+      const estProfit = total - (w * avgCost) - costs;
+      const balance = Math.max(0, total - initPaid);
+
+      document.getElementById('sPreviewTotal').textContent = formatMoney(total);
+      document.getElementById('sPreviewCosts').textContent = formatMoney(costs);
+      document.getElementById('sPreviewProfit').textContent = formatMoney(estProfit);
+      document.getElementById('sPreviewBalance').textContent = formatMoney(balance);
+    }
+    ['sWeight', 'sUnitPrice', 'sScaleCost', 'sOtherCost', 'sInitialPaid', 'sCustomProduct'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateSalePreview);
+    });
+
+    document.getElementById('saleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('sEditId').value;
+      const prodSel = document.getElementById('sProduct').value;
+      const product = prodSel === 'سایر' ? (document.getElementById('sCustomProduct').value.trim() || 'سایر') : prodSel;
+      const sDate = normalizeDigits(document.getElementById('sDate').value.trim()) || getTodayJalali();
+      const paymentType = document.getElementById('sPaymentType').value;
+      let dueDate = sDate;
+      if (paymentType === 'credit') {
+        dueDate = normalizeDigits(document.getElementById('sDueDate').value.trim());
+        if (!dueDate) {
+          const d = Number(document.getElementById('sDueDays').value) || 5;
+          dueDate = addDaysToJalali(sDate, d);
+        }
+      }
+
+      const saleId = editId || 's_' + Date.now();
+      const record = {
+        id: saleId,
+        date: sDate,
+        customerName: document.getElementById('sCustomerName').value.trim(),
+        customerPhone: normalizeDigits(document.getElementById('sCustomerPhone').value.trim()),
+        customerAddress: document.getElementById('sCustomerAddress').value.trim(),
+        product,
+        weight: Number(document.getElementById('sWeight').value) || 0,
+        unitPrice: Number(document.getElementById('sUnitPrice').value) || 0,
+        scaleCost: Number(document.getElementById('sScaleCost').value) || 0,
+        otherCost: Number(document.getElementById('sOtherCost').value) || 0,
+        paymentType,
+        dueDate,
+        notes: document.getElementById('sNotes').value.trim(),
+        recordedBy: state.activePartner
+      };
+
+      if (editId) {
+        const idx = state.sales.findIndex(x => x.id === editId);
+        if (idx !== -1) state.sales[idx] = record;
+        await persistMutation(`/api/sales/${editId}`, 'PUT', record);
+        showToast('فاکتور فروش ویرایش شد.');
+      } else {
+        state.sales.push(record);
+        await persistMutation('/api/sales', 'POST', record);
+
+        const gross = record.weight * record.unitPrice;
+        const paidNow = paymentType === 'cash' ? gross : (Number(document.getElementById('sInitialPaid').value) || 0);
+        if (paidNow > 0) {
+          const payRec = {
+            id: 'pay_' + Date.now(),
+            saleId,
+            date: sDate,
+            amount: paidNow,
+            method: paymentType === 'cash' ? 'نقدی' : 'بیعانه',
+            note: paymentType === 'cash' ? 'تسویه نقدی در محل' : 'پرداخت اولیه هنگام خرید',
+            recordedBy: state.activePartner
+          };
+          state.payments.push(payRec);
+          await persistMutation('/api/payments', 'POST', payRec);
+        }
+        showToast('فروش جدید با موفقیت ثبت شد.');
+      }
+      resetSaleForm();
+      renderAll();
+    });
+
+    function resetSaleForm() {
+      document.getElementById('saleForm').reset();
+      document.getElementById('sEditId').value = '';
+      document.getElementById('sDate').value = getTodayJalali();
+      document.getElementById('sCreditFields').classList.add('hidden');
+      document.getElementById('sCustomProductWrap').classList.add('hidden');
+      document.getElementById('btnResetSaleForm').classList.add('hidden');
+      document.getElementById('sSubmitBtn').textContent = 'ثبت فروش';
+      updateSalePreview();
+    }
+    document.getElementById('btnResetSaleForm').addEventListener('click', resetSaleForm);
+
+    window.editSale = (id) => {
+      const s = state.sales.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('sEditId').value = s.id;
+      document.getElementById('sDate').value = s.date;
+      document.getElementById('sCustomerName').value = s.customerName;
+      document.getElementById('sCustomerPhone').value = s.customerPhone || '';
+      document.getElementById('sCustomerAddress').value = s.customerAddress || '';
+      const standardProds = ['ذرت', 'جو', 'گندم', 'کنجاله سویا', 'سبوس گندم'];
+      if (standardProds.includes(s.product)) {
+        document.getElementById('sProduct').value = s.product;
+        document.getElementById('sCustomProductWrap').classList.add('hidden');
+      } else {
+        document.getElementById('sProduct').value = 'سایر';
+        document.getElementById('sCustomProductWrap').classList.remove('hidden');
+        document.getElementById('sCustomProduct').value = s.product;
+      }
+      document.getElementById('sWeight').value = s.weight;
+      document.getElementById('sUnitPrice').value = s.unitPrice;
+      document.getElementById('sScaleCost').value = s.scaleCost;
+      document.getElementById('sOtherCost').value = s.otherCost;
+      document.getElementById('sPaymentType').value = s.paymentType;
+      document.getElementById('sCreditFields').classList.toggle('hidden', s.paymentType !== 'credit');
+      document.getElementById('sDueDate').value = s.dueDate || '';
+      document.getElementById('sNotes').value = s.notes || '';
+      document.getElementById('btnResetSaleForm').classList.remove('hidden');
+      document.getElementById('sSubmitBtn').textContent = 'به‌روزرسانی فروش';
+      updateSalePreview();
+      switchTab('sales');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteSale = (id) => {
+      openConfirm('حذف فاکتور فروش', 'با حذف این فروش، دریافتی‌های مربوط به آن هم حذف می‌شود. مطمئن هستید؟', async () => {
+        state.sales = state.sales.filter(x => x.id !== id);
+        state.payments = state.payments.filter(x => x.saleId !== id);
+        await persistMutation(`/api/sales/${id}`, 'DELETE', null);
+        renderAll();
+        showToast('فاکتور فروش حذف شد.');
+      });
+    };
+
+    // Payment Modal
+    window.openPaymentModal = (saleId) => {
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s) return;
+      const tot = getSaleTotals(s);
+      document.getElementById('paySaleId').value = saleId;
+      document.getElementById('payDate').value = getTodayJalali();
+      document.getElementById('payAmount').value = Math.round(tot.balance);
+      document.getElementById('payNote').value = '';
+      document.getElementById('paymentModalInfo').innerHTML = `
+        <div><strong>خریدار:</strong> ${escapeHtml(s.customerName)} (${escapeHtml(s.product)} - ${formatNum(s.weight)} کیلو)</div>
+        <div><strong>مبلغ کل:</strong> ${formatMoney(tot.gross)} | <strong>پرداخت‌شده:</strong> ${formatMoney(tot.paid)}</div>
+        <div class="text-rose-700 font-bold"><strong>مانده بدهی فعلی:</strong> ${formatMoney(tot.balance)}</div>
+      `;
+      document.getElementById('paymentModal').classList.remove('hidden');
+    };
+
+    function closePayModal() {
+      document.getElementById('paymentModal').classList.add('hidden');
+    }
+    document.getElementById('closePaymentModal').addEventListener('click', closePayModal);
+    document.getElementById('cancelPaymentModal').addEventListener('click', closePayModal);
+
+    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payRec = {
+        id: 'pay_' + Date.now(),
+        saleId: document.getElementById('paySaleId').value,
+        date: normalizeDigits(document.getElementById('payDate').value.trim()) || getTodayJalali(),
+        amount: Number(document.getElementById('payAmount').value) || 0,
+        method: document.getElementById('payMethod').value,
+        note: document.getElementById('payNote').value.trim(),
+        recordedBy: state.activePartner
+      };
+      state.payments.push(payRec);
+      await persistMutation('/api/payments', 'POST', payRec);
+      closePayModal();
+      renderAll();
+      showToast('دریافت وجه با موفقیت ثبت شد.');
+    });
+
+    // General Expenses
+    document.getElementById('generalExpenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rec = {
+        id: 'ge_' + Date.now(),
+        date: normalizeDigits(document.getElementById('geDate').value.trim()) || getTodayJalali(),
+        title: document.getElementById('geTitle').value.trim(),
+        amount: Number(document.getElementById('geAmount').value) || 0,
+        recordedBy: state.activePartner
+      };
+      state.generalExpenses.push(rec);
+      await persistMutation('/api/expenses', 'POST', rec);
+      document.getElementById('geTitle').value = '';
+      document.getElementById('geAmount').value = '';
+      renderAll();
+      showToast('هزینه عمومی ثبت شد.');
+    });
+
+    window.deleteGeneralExpense = (id) => {
+      openConfirm('حذف هزینه', 'آیا از حذف این هزینه عمومی مطمئن هستید؟', async () => {
+        state.generalExpenses = state.generalExpenses.filter(x => x.id !== id);
+        await persistMutation(`/api/expenses/${id}`, 'DELETE', null);
+        renderAll();
+        showToast('هزینه حذف شد.');
+      });
+    };
+
+    // Filters
+    ['pSearch', 'pFilterProduct'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderPurchasesTable);
+      document.getElementById(id).addEventListener('change', renderPurchasesTable);
+    });
+    ['sSearch', 'sFilterStatus'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => renderSalesTable(computeAnalytics()));
+      document.getElementById(id).addEventListener('change', () => renderSalesTable(computeAnalytics()));
+    });
+    document.getElementById('cSearch').addEventListener('input', renderCustomersGrid);
+
+    // Settings & Backup
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      state.settings.businessName = document.getElementById('setBusinessName').value.trim() || 'صفدری';
+      state.settings.cardNumber = normalizeDigits(document.getElementById('setCardNumber').value.trim());
+      const newGasUrl = document.getElementById('setGasUrl').value.trim();
+      state.settings.gasUrl = newGasUrl;
+      syncPartnerSelects();
+      saveToLocal();
+      if (newGasUrl && newGasUrl.startsWith('https://')) {
+        try {
+          await gasSyncSave(newGasUrl);
+          updateDbBadge('sheets');
+          showToast('اتصال به Google Sheets برقرار و ذخیره شد.');
+        } catch (err) {
+          updateDbBadge('sheets_err');
+          showToast('خطا در اتصال به Google Sheets: ' + err.message, true);
+        }
+      } else {
+        await persistMutation('/api/settings', 'PUT', state.settings);
+        updateDbBadge('local');
+        showToast('تنظیمات ذخیره شد.');
+      }
+      renderAll();
+    });
+
+    document.getElementById('btnSyncNow').addEventListener('click', async () => {
+      const gasUrl = (state.settings.gasUrl || '').trim();
+      if (!gasUrl) return;
+      try {
+        await gasSyncLoad(gasUrl);
+        updateDbBadge('sheets');
+        syncPartnerSelects();
+        renderAll();
+        showToast('اطلاعات از Google Sheets به‌روزرسانی شد.');
+      } catch (err) {
+        updateDbBadge('sheets_err');
+        showToast('خطا در دریافت اطلاعات: ' + err.message, true);
+      }
+    });
+
+    document.getElementById('btnCopyShareLink').addEventListener('click', async () => {
+      const gasUrl = document.getElementById('setGasUrl').value.trim();
+      if (!gasUrl) {
+        showToast('ابتدا لینک Google Sheets را وارد و ذخیره کنید.', true);
+        return;
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?api=${encodeURIComponent(gasUrl)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('لینک اشتراک‌گذاری کپی شد!');
+    });
+
+    // CSV & JSON Exports
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('btnExportPurchasesCsv').addEventListener('click', () => {
+      const headers = ['تاریخ', 'محصول', 'فروشنده', 'وزن (کیلو)', 'فی خرید', 'کرایه', 'کارگر', 'باسکول', 'سایر', 'جمع کل', 'تمام شده هر کیلو', 'وضعیت پرداخت', 'توضیحات'];
+      const rows = state.purchases.map(p => {
+        const t = getPurchaseTotals(p);
+        return [p.date, p.product, p.supplier, p.weight, p.unitPrice, p.freight, p.labor, p.scale, p.otherCost, t.total, Math.round(t.unitCost), p.paymentStatus === 'paid' ? 'نقدی' : 'نسیه', p.notes];
+      });
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadFile(csv, `purchases_${getTodayJalali().replace(/\//g, '-')}.csv`, 'text/csv;charset=utf-8;');
+    });
+
+    document.getElementById('btnExportSalesCsv').addEventListener('click', () => {
+      const headers = ['تاریخ', 'خریدار', 'تلفن', 'آدرس', 'محصول', 'وزن (کیلو)', 'فی فروش', 'مبلغ کل', 'هزینه باسکول و ما', 'دریافت‌شده', 'مانده بدهی', 'سررسید', 'توضیحات'];
+      const rows = state.sales.map(s => {
+        const t = getSaleTotals(s);
+        return [s.date, s.customerName, s.customerPhone, s.customerAddress, s.product, s.weight, s.unitPrice, t.gross, t.costs, t.paid, t.balance, s.dueDate, s.notes];
+      });
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadFile(csv, `sales_${getTodayJalali().replace(/\//g, '-')}.csv`, 'text/csv;charset=utf-8;');
+    });
+
+    document.getElementById('btnExportCustomersCsv').addEventListener('click', () => {
+      const headers = ['نام مشتری', 'تلفن', 'آدرس', 'تعداد خرید', 'جمع خرید', 'پرداخت‌شده', 'مانده بدهی'];
+      const rows = getCustomersAggregated().map(c => [c.name, c.phone, c.address, c.ordersCount, c.totalGross, c.totalPaid, c.totalBalance]);
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadFile(csv, `customers_${getTodayJalali().replace(/\//g, '-')}.csv`, 'text/csv;charset=utf-8;');
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      downloadFile(JSON.stringify(state, null, 2), `ghalleh_backup_${getTodayJalali().replace(/\//g, '-')}.json`, 'application/json');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.purchases) || !Array.isArray(parsed.sales)) throw new Error('فرمت فایل نامعتبر است');
+          state = { ...state, ...parsed };
+          await persistMutation('/api/restore', 'POST', state);
+          syncPartnerSelects();
+          renderAll();
+          showToast('فایل پشتیبان با موفقیت بازیابی شد.');
+        } catch (err) {
+          showToast('خطا در خواندن فایل پشتیبان: ' + err.message, true);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btnResetDemoData').addEventListener('click', () => {
+      openConfirm('بارگذاری داده‌های نمونه', 'داده‌های فعلی جایگزین داده‌های نمونه می‌شوند. ادامه می‌دهید؟', async () => {
+        state = getDefaultDemoData();
+        await persistMutation('/api/restore', 'POST', state);
+        syncPartnerSelects();
+        renderAll();
+        showToast('داده‌های نمونه بارگذاری شدند.');
+      });
+    });
+
+    document.getElementById('btnClearAllData').addEventListener('click', () => {
+      openConfirm('پاک کردن تمام داده‌ها', 'همه خریدها، فروش‌ها، پرداخت‌ها و هزینه‌ها پاک می‌شوند. این عمل قابل بازگشت نیست!', async () => {
+        state.purchases = [];
+        state.sales = [];
+        state.payments = [];
+        state.generalExpenses = [];
+        await persistMutation('/api/restore', 'POST', state);
+        renderAll();
+        showToast('تمامی داده‌ها پاک شدند.');
+      });
+    });
+
+    // SMS Generator Modal Logic
+    let currentSmsCtx = { name: '', phone: '', product: '', balance: 0, dueDate: '' };
+
+    function buildSmsText(tpl) {
+      const biz = state.settings.businessName || 'صفدری';
+      const card = state.settings.cardNumber ? `\nشماره کارت: ${state.settings.cardNumber}` : '';
+      const balStr = formatNum(Math.round(currentSmsCtx.balance));
+      const prodStr = currentSmsCtx.product || 'نهاده‌های دامی';
+      const dueStr = currentSmsCtx.dueDate || 'تعیین‌شده';
+      const name = currentSmsCtx.name || 'مشتری گرامی';
+
+      if (tpl === 'gentle') {
+        return `سلام ${name} عزیز، وقت بخیر.\nیادآوری بابت فاکتور ${prodStr} به مبلغ باقیمانده ${balStr} تومان (سررسید ${dueStr}). ممنون می‌شوم در صورت امکان هماهنگ بفرمایید.${card}\nبا تشکر - ${biz}`;
+      }
+      if (tpl === 'overdue') {
+        return `سلام ${name} گرامی، وقت بخیر.\nسررسید تسویه فاکتور ${prodStr} به مبلغ ${balStr} تومان در تاریخ ${dueStr} گذشته است. لطفاً جهت تسویه یا هماهنگی زمان واریز اطلاع دهید.${card}\nبا احترام - ${biz}`;
+      }
+      return `سلام ${name} عزیز،\nمانده حساب کل شما بابت خرید ${prodStr} تا امروز مبلغ ${balStr} تومان می‌باشد. در صورت نیاز به جزئیات در خدمتیم.${card}\n${biz}`;
+    }
+
+    function applySmsTemplate(tpl) {
+      const text = buildSmsText(tpl);
+      document.getElementById('smsPreviewText').value = text;
+      document.querySelectorAll('.sms-tpl-btn').forEach(btn => {
+        const active = btn.dataset.smsTpl === tpl;
+        btn.className = active
+          ? 'sms-tpl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition'
+          : 'sms-tpl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      updateSmsHref();
+    }
+
+    function updateSmsHref() {
+      const phone = (currentSmsCtx.phone || '').trim();
+      const body = encodeURIComponent(document.getElementById('smsPreviewText').value);
+      const link = document.getElementById('btnSendSmsLink');
+      link.href = phone ? `sms:${phone}?body=${body}` : `sms:?body=${body}`;
+    }
+
+    window.openSmsModalForSale = (saleId) => {
+      const s = state.sales.find(x => x.id === saleId);
+      if (!s) return;
+      const tot = getSaleTotals(s);
+      const info = getSaleStatusInfo(s);
+      currentSmsCtx = {
+        name: s.customerName,
+        phone: s.customerPhone || '',
+        product: s.product,
+        balance: tot.balance,
+        dueDate: s.dueDate || s.date
+      };
+      document.getElementById('smsModalInfo').innerHTML = `
+        <div><strong>مشتری:</strong> ${escapeHtml(s.customerName)} (${escapeHtml(s.customerPhone || 'بدون شماره')})</div>
+        <div><strong>مانده بدهی این فاکتور:</strong> <span class="text-rose-700 font-bold">${formatMoney(tot.balance)}</span></div>
+      `;
+      applySmsTemplate(info.key === 'overdue' ? 'overdue' : 'gentle');
+      document.getElementById('smsModal').classList.remove('hidden');
+    };
+
+    window.openSmsModalForCustomer = (name, phone, totalBalance) => {
+      currentSmsCtx = {
+        name,
+        phone,
+        product: 'نهاده‌های دامی',
+        balance: totalBalance,
+        dueDate: ''
+      };
+      document.getElementById('smsModalInfo').innerHTML = `
+        <div><strong>مشتری:</strong> ${escapeHtml(name)} (${escapeHtml(phone || 'بدون شماره')})</div>
+        <div><strong>مانده بدهی کل:</strong> <span class="text-rose-700 font-bold">${formatMoney(totalBalance)}</span></div>
+      `;
+      applySmsTemplate('total');
+      document.getElementById('smsModal').classList.remove('hidden');
+    };
+
+    document.querySelectorAll('.sms-tpl-btn').forEach(btn => {
+      btn.addEventListener('click', () => applySmsTemplate(btn.dataset.smsTpl));
+    });
+    document.getElementById('smsPreviewText').addEventListener('input', updateSmsHref);
+    document.getElementById('closeSmsModal').addEventListener('click', () => {
+      document.getElementById('smsModal').classList.add('hidden');
+    });
+    document.getElementById('btnCopySms').addEventListener('click', async () => {
+      const text = document.getElementById('smsPreviewText').value;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          throw new Error('fallback');
+        }
+      } catch (e) {
+        const ta = document.getElementById('smsPreviewText');
+        ta.select();
+        document.execCommand('copy');
+      }
+      showToast('متن پیامک کپی شد.');
+    });
+
+    // Confirm Modal Helper
+    let confirmCallback = null;
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    document.getElementById('confirmCancel').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    });
+    document.getElementById('confirmOk').addEventListener('click', async () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (confirmCallback) await confirmCallback();
+      confirmCallback = null;
+    });
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-5 left-5 z-50 px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold shadow-lg transition-all ${isError ? 'bg-rose-600' : 'bg-slate-900'}`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
